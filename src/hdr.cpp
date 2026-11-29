@@ -24,6 +24,7 @@ HdrActiveFn fnHdrActive;
 HdrRowFn fnHdrRow;
 WindowResizeFn fnWindowResize;
 
+std::atomic<IDXGISwapChain *> gameChain;
 // the game's swap chain if it was created with the flip model
 std::atomic<IDXGISwapChain *> flipChain;
 // colour space set on it, -1 after a resize
@@ -73,6 +74,7 @@ HRESULT STDMETHODCALLTYPE CreateSwapChain(IDXGIFactory *factory, IUnknown *devic
     HRESULT hr = factory->CreateSwapChain(device, &flip, swapChain);
     if (SUCCEEDED(hr))
     {
+      gameChain = *swapChain;
       flipChain = *swapChain;
       appliedSpace = DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709;
       LogMessage(LogLevel::Success, false, "Swap chain created with the flip model for windowed HDR.");
@@ -80,7 +82,10 @@ HRESULT STDMETHODCALLTYPE CreateSwapChain(IDXGIFactory *factory, IUnknown *devic
     }
     LogMessage(LogLevel::Error, false, "Flip model swap chain failed (0x%08lX), windowed HDR disabled", hr);
   }
-  return factory->CreateSwapChain(device, desc, swapChain);
+  HRESULT hr = factory->CreateSwapChain(device, desc, swapChain);
+  if (SUCCEEDED(hr))
+    gameChain = *swapChain;
+  return hr;
 }
 
 HRESULT STDMETHODCALLTYPE ResizeBuffers(IDXGISwapChain *swapChain, UINT count, UINT width, UINT height, DXGI_FORMAT format, UINT flags)
@@ -273,15 +278,18 @@ bool Hook(uintptr_t rva, const uint8_t *expected, size_t size, void *detour, voi
 }
 } // namespace
 
+IDXGISwapChain *GetGameSwapChain() { return gameChain; }
+
 void InstallWindowedHdr()
 {
-  if (!WINDOWED_HDR_ENABLED)
-    return;
-  constexpr uint8_t windowResizeBytes[] = {0x48, 0x8B, 0xC4, 0x55, 0x41, 0x56, 0x41, 0x57, 0x48, 0x8B, 0xEC, 0x48};
-  uintptr_t windowResize = GetAbsoluteAddress(window_resize_offset);
-  if (memcmp((void *)windowResize, windowResizeBytes, sizeof(windowResizeBytes)) != 0)
-    return LogMessage(LogLevel::Error, false, "Window resize: unexpected bytes, windowed HDR disabled");
-  fnWindowResize = (WindowResizeFn)windowResize;
+  if (WINDOWED_HDR_ENABLED)
+  {
+    constexpr uint8_t windowResizeBytes[] = {0x48, 0x8B, 0xC4, 0x55, 0x41, 0x56, 0x41, 0x57, 0x48, 0x8B, 0xEC, 0x48};
+    uintptr_t windowResize = GetAbsoluteAddress(window_resize_offset);
+    if (memcmp((void *)windowResize, windowResizeBytes, sizeof(windowResizeBytes)) != 0)
+      return LogMessage(LogLevel::Error, false, "Window resize: unexpected bytes, windowed HDR disabled");
+    fnWindowResize = (WindowResizeFn)windowResize;
+  }
 
   constexpr uint8_t createBytes[] = {0x48, 0x8B, 0x01, 0xFF, 0x50, 0x50}; // mov rax,[rcx]; call [rax+50h]
   uintptr_t create = GetAbsoluteAddress(swapchain_create_call_offset);
@@ -298,10 +306,12 @@ void InstallWindowedHdr()
   constexpr uint8_t activeBytes[] = {0x48, 0x8B, 0x91, 0x60, 0x30, 0x00, 0x00, 0xE9};
   constexpr uint8_t rowBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x80, 0xB9, 0x50, 0x12};
 
-  // the HDR state hooks first: without them the flip model swap chain would only show SDR
-  if (Hook(hdr_active_offset, activeBytes, sizeof(activeBytes), (void *)DetourHdrActive, (void **)&fnHdrActive, "HDR state") &&
-      Hook(options_hdr_row_offset, rowBytes, sizeof(rowBytes), (void *)DetourHdrRow, (void **)&fnHdrRow, "HDR settings row") &&
-      RedirectCall(GetAbsoluteAddress(swapchain_resize_call_offset), resizeBytes, sizeof(resizeBytes), resizePrefix, sizeof(resizePrefix),
-                   (void *)ResizeBuffers, "Swap chain resize"))
-    RedirectCall(create, createBytes, sizeof(createBytes), nullptr, 0, (void *)CreateSwapChain, "Swap chain creation");
+  // Capture the real chain for the Present hook even with windowed HDR off. The HDR state hooks must precede flip model creation.
+  if (WINDOWED_HDR_ENABLED &&
+      (!Hook(hdr_active_offset, activeBytes, sizeof(activeBytes), (void *)DetourHdrActive, (void **)&fnHdrActive, "HDR state") ||
+       !Hook(options_hdr_row_offset, rowBytes, sizeof(rowBytes), (void *)DetourHdrRow, (void **)&fnHdrRow, "HDR settings row") ||
+       !RedirectCall(GetAbsoluteAddress(swapchain_resize_call_offset), resizeBytes, sizeof(resizeBytes), resizePrefix, sizeof(resizePrefix),
+                     (void *)ResizeBuffers, "Swap chain resize")))
+    return;
+  RedirectCall(create, createBytes, sizeof(createBytes), nullptr, 0, (void *)CreateSwapChain, "Swap chain creation");
 }

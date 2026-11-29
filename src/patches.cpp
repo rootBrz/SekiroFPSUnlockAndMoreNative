@@ -1,11 +1,11 @@
 #include "MinHook.h"
 #include "patches.h"
+#include "hdr.h"
 #include "offset.h"
 #include "utils.h"
 
 #include <cstring>
 #include <atomic>
-#include <d3d11.h>
 #include <dxgi.h>
 
 uintptr_t fovData;
@@ -418,39 +418,16 @@ static HRESULT STDMETHODCALLTYPE DetourPresent(IDXGISwapChain *swapChain, UINT s
   return hr;
 }
 
-// IDXGISwapChain::Present, taken from a swap chain made for that on a hidden window
+// IDXGISwapChain::Present, taken from the game's swap chain. Creating a second chain just to find this method also
+// initializes ReShade addons such as SekiroTSR on a hidden window.
 void InstallPresentHook()
 {
-  auto create = (PFN_D3D11_CREATE_DEVICE_AND_SWAP_CHAIN)(void *)GetProcAddress(GetModuleHandleA("d3d11.dll"), "D3D11CreateDeviceAndSwapChain");
-  HWND window = CreateWindowExA(0, "STATIC", "", WS_OVERLAPPED, 0, 0, 8, 8, nullptr, nullptr, nullptr, nullptr);
-  DXGI_SWAP_CHAIN_DESC desc = {};
-  desc.BufferCount = 1;
-  desc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-  desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-  desc.OutputWindow = window;
-  desc.SampleDesc.Count = 1;
-  desc.Windowed = TRUE;
-  desc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
-  IDXGISwapChain *swapChain = nullptr;
-  ID3D11Device *device = nullptr;
-  ID3D11DeviceContext *context = nullptr;
-  if (create && window &&
-      SUCCEEDED(create(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &desc, &swapChain, &device, nullptr, &context)))
-  {
-    LPVOID present = (*(void ***)swapChain)[8];
-    if (MH_CreateHook(present, (LPVOID)&DetourPresent, (LPVOID *)&fnPresent) != MH_OK || MH_EnableHook(present) != MH_OK)
-      LogMessage(LogLevel::Error, false, "Present hook failed, a refresh rate applies on the next change of the screen mode");
-  }
-  else
-    LogMessage(LogLevel::Error, false, "No swap chain for the Present hook, a refresh rate applies on the next change of the screen mode");
-  if (context)
-    context->Release();
-  if (device)
-    device->Release();
-  if (swapChain)
-    swapChain->Release();
-  if (window)
-    DestroyWindow(window);
+  IDXGISwapChain *swapChain = GetGameSwapChain();
+  if (!swapChain)
+    return LogMessage(LogLevel::Error, false, "No game swap chain for the Present hook, a refresh rate applies on the next change of the screen mode");
+  LPVOID present = (*(void ***)swapChain)[8];
+  if (MH_CreateHook(present, (LPVOID)&DetourPresent, (LPVOID *)&fnPresent) != MH_OK || MH_EnableHook(present) != MH_OK)
+    LogMessage(LogLevel::Error, false, "Present hook failed, a refresh rate applies on the next change of the screen mode");
 }
 
 // 0 hz (numerator and denominator 0) leaves the refresh rate to the driver. With switchMode, a fullscreen display is

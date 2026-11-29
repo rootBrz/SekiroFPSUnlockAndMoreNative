@@ -2,6 +2,10 @@
 
 Each release needs a `## <version>` section here matching `VERSION`. The release workflow publishes that section as the GitHub release notes and fails if it is missing.
 
+## 1.9.5
+
+- SekiroTSR/ReShade compatibility: the Present hook uses the game's existing swap chain instead of creating a second, hidden swap chain that ReShade addons also initialize. Swap chain capture also works with windowed HDR disabled.
+
 ## 1.9.4
 
 - Fixed the dimming behind menu tutorial pop-ups (for example Reflection of Strength) stopping at the edges of the 16:9 area instead of covering the whole picture.

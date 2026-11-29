@@ -10,6 +10,8 @@ Copy `d3dcompiler_43.dll` into the game folder next to `sekiro.exe`. The game lo
 
 On Linux/Proton nothing else is needed.
 
+The Present hook uses the game's existing swap chain, so ReShade addons such as SekiroTSR are not initialized on a second, hidden swap chain.
+
 ## Settings
 
 The mod's rows are shown in the game's language: English, French, Italian, German, Spanish, Portuguese (Brazil), Polish, Russian, Japanese, Korean, Simplified Chinese, Traditional Chinese or Thai.
