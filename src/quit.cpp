@@ -1,5 +1,6 @@
 #include "quit.h"
 #include "MinHook.h"
+#include "controller.h"
 #include "lang.h"
 #include "strings.h"
 #include "utils.h"
@@ -22,7 +23,6 @@ constexpr uintptr_t QUIT_CALLERS[] = {0xCC3A2A, 0xDD6D0F}; // return addresses i
 constexpr uintptr_t YES_COMMAND_TEXT = 0x2AAFE90;           // the text pointer of the Yes command
 constexpr int MARK = 0x54495551;                            // 'QUIT'
 constexpr int YES = 0;
-constexpr WORD XINPUT_B = 0x2000;
 constexpr unsigned YES_TEXT_ID = 3; // the Yes text of the dialog texts, which our item shows instead
 
 struct Command
@@ -38,14 +38,6 @@ using AddItemFn = void *(*)(void *dialog, const Command *command);
 using AddCancelFn = void *(*)(void *dialog);
 using SelectItemFn = void *(*)(void *dialog, void *out, char flag);
 using ActivateFn = void *(*)(int *item, void *out, void *holder);
-using XInputGetStateFn = DWORD(WINAPI *)(DWORD pad, void *state);
-struct XInputState
-{
-  DWORD packet;
-  WORD buttons;
-  BYTE triggers[2];
-  SHORT sticks[4];
-};
 
 DialogFn fnDialog;
 EmptyJobFn fnEmptyJob;
@@ -84,16 +76,9 @@ bool BackPressed()
 {
   if (GetAsyncKeyState(VK_ESCAPE) & 0x8000)
     return true;
-  static XInputGetStateFn getState = [] {
-    for (const char *dll : {"xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll"})
-      if (HMODULE m = LoadLibraryA(dll))
-        if (auto f = (XInputGetStateFn)GetProcAddress(m, "XInputGetState"))
-          return f;
-    return (XInputGetStateFn) nullptr;
-  }();
-  XInputState state;
-  for (DWORD pad = 0; getState && pad < 4; pad++)
-    if (getState(pad, &state) == ERROR_SUCCESS && (state.buttons & XINPUT_B))
+  XINPUT_STATE state{};
+  for (DWORD pad = 0; pad < XUSER_MAX_COUNT; ++pad)
+    if (ReadXInputState(pad, state) && (state.Gamepad.wButtons & XINPUT_GAMEPAD_B))
       return true;
   return false;
 }

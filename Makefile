@@ -7,6 +7,7 @@ CPPFLAGS = -Isrc -Ithird_party -Ithird_party/minhook/include -DPROJECT_VERSION_S
 CFLAGS   = -O3 -flto -ffunction-sections -fdata-sections -Wall
 CXXFLAGS = -std=c++17 $(CFLAGS)
 LDFLAGS  = -shared -static -s -flto -Wl,--gc-sections
+LDLIBS   = -lcfgmgr32
 
 CXX_SRC := $(wildcard src/*.cpp)
 C_SRC   := $(wildcard third_party/minhook/src/*.c third_party/minhook/src/hde/*.c)
@@ -16,7 +17,7 @@ OBJ := $(CXX_SRC:%.cpp=build/obj/%.o) $(C_SRC:%.c=build/obj/%.o)
 all: build/d3dcompiler_43.dll
 
 build/d3dcompiler_43.dll: $(OBJ)
-	$(CXX) $(LDFLAGS) -o $@ $(OBJ)
+	$(CXX) $(LDFLAGS) -o $@ $(OBJ) $(LDLIBS)
 
 build/obj/src/main.o: VERSION
 

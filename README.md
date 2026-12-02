@@ -16,7 +16,9 @@ The Present hook uses the game's existing swap chain, so ReShade addons such as 
 
 The mod's rows are shown in the game's language: English, French, Italian, German, Spanish, Portuguese (Brazil), Polish, Russian, Japanese, Korean, Simplified Chinese, Traditional Chinese or Thai.
 
-All settings are in the game's **Settings** menu (main menu and pause menu) and saved to `SekiroFPSUnlockAndMoreNative.ini` next to the game. The log is `SekiroFPSUnlockAndMoreNative.log`.
+The in-game **Settings** menu (main menu and pause menu) saves the mod's options to `SekiroFPSUnlockAndMoreNative.ini` next to the game. The log is `SekiroFPSUnlockAndMoreNative.log`.
+
+Automatic controller prompts use the game's own PlayStation or Xbox glyphs. In Input Device Options, select Controller for on-screen prompts. Connect the controller before launch and restart the game when switching controller families. Set `AutoControllerPrompts = 0` in the INI to disable automatic selection. Remove any older PlayStation button prompt file override before using this feature.
 
 | Page             | Options                                                                                          |
 | ---------------- | ------------------------------------------------------------------------------------------------ |

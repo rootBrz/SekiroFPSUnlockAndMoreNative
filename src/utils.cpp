@@ -50,6 +50,7 @@ constexpr Setting defaultSettings[] = {
     {"HideLockOnDot", "0", &HIDE_LOCKON_ENABLED},
     {"DisableCamAutorotate", "0", &DISABLE_CAMERA_AUTOROTATE_ENABLED},
     {"DisableDeathPenalties", "0", &DISABLE_DEATH_PENALTIES_ENABLED},
+    {"AutoControllerPrompts", "1", &AUTO_CONTROLLER_PROMPTS},
     {"DisableDragonrot", "0", &DISABLE_DRAGONROT_ENABLED},
     {"SoundVolumeMusic", "-1", &SOUND_VOLUME_MUSIC},
     {"SoundVolumeEffects", "-1", &SOUND_VOLUME_EFFECTS},

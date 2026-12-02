@@ -19,8 +19,9 @@ constexpr uintptr_t camadjust_pitch_offset = 0x73e056;
 constexpr uintptr_t camadjust_yaw_z_offset = 0x73e07c;
 constexpr uintptr_t camreset_lockon_offset = 0x73dece;
 constexpr uintptr_t dragonrot_effect_offset = 0x11d383f;
-constexpr uintptr_t deathpenalties1_offset = 0x11d36c7;
-constexpr uintptr_t deathpenalties2_offset = 0x11d378b;
+constexpr uintptr_t death_penalty_begin_offset = 0x11d3614;
+constexpr uintptr_t death_penalty_end_offset = 0x11d37bb;
+constexpr uintptr_t texture_atlas_parse_offset = 0x10DFAC0; // (manager, XML data, byte count)
 
 // offsets found with patterns from Lyall's SekiroFix (MIT, https://codeberg.org/Lyall/SekiroFix)
 constexpr uintptr_t sprint_speed_jump_offset = 0x7DE8C3;     // jbe over a movement delta check that slows sprinting above 60 fps

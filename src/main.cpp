@@ -1,4 +1,5 @@
 #include "MinHook.h"
+#include "controller.h"
 #include "fixes.h"
 #include "hdr.h"
 #include "menu.h"
@@ -126,6 +127,8 @@ DWORD WINAPI InitThread(LPVOID lpParam)
   InstallSoundFix();
   // The swap chain is created while the game starts up
   InstallWindowedHdr();
+  // Steam has unpacked the game code by this point and the menu atlases are still unloaded.
+  InstallControllerPrompts();
 
   // Nothing is hooked or patched before the game finished starting up
   while (!(GAME_WINDOW = GetGameWindow()))
