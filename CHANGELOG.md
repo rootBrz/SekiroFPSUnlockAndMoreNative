@@ -2,6 +2,11 @@
 
 Each release needs a `## <version>` section here matching `VERSION`. The release workflow publishes that section as the GitHub release notes and fails if it is missing.
 
+## 1.9.6
+
+- Fixed false Sen and experience loss notifications after death when Disable Death Penalties is enabled. Dragonrot still follows its own setting.
+- Automatically selects the game's PlayStation or Xbox button prompts at startup based on the connected controller. In Input Device Options, choose Controller for on-screen prompts. Restart the game when switching controller families.
+
 ## 1.9.5
 
 - SekiroTSR/ReShade compatibility: the Present hook uses the game's existing swap chain instead of creating a second, hidden swap chain that ReShade addons also initialize. Swap chain capture also works with windowed HDR disabled.

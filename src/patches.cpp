@@ -461,34 +461,25 @@ void ApplyDragonrotPatch()
   WriteProtectedMemory(dragonrotAddr, DISABLE_DRAGONROT_ENABLED ? dragonrotDisable : dragonrotEnable, sizeof(dragonrotDisable), "Patch dragonrot");
 }
 
-// Death penalties
-uintptr_t deathPenalties1Addr;
-uintptr_t deathPenalties2Addr;
-uint8_t deathPenalties1OrigBytes[5];
-uint8_t deathPenalties2OrigBytes[32];
 void ApplyDeathPenaltiesPatch()
 {
-  if (!INITIALIZED)
-  {
-    deathPenalties1Addr = GetAbsoluteAddress(deathpenalties1_offset) + 11;
-    deathPenalties2Addr = GetAbsoluteAddress(deathpenalties2_offset);
-
-    ReadProcessMemory(GetCurrentProcess(), (LPVOID)deathPenalties1Addr, deathPenalties1OrigBytes, sizeof(deathPenalties1OrigBytes), nullptr);
-    ReadProcessMemory(GetCurrentProcess(), (LPVOID)deathPenalties2Addr, deathPenalties2OrigBytes, sizeof(deathPenalties2OrigBytes), nullptr);
-  }
-
   if (!INITIALIZED && !DISABLE_DEATH_PENALTIES_ENABLED)
     return;
 
-  constexpr uint8_t disablePenalties1[] = {0x90, 0x90, 0x90, 0x90, 0x90};
-  constexpr uint8_t disablePenalties2[] = {
-      0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90,
-      0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90,
-      0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90,
-      0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90};
-
-  WriteProtectedMemory(deathPenalties1Addr, DISABLE_DEATH_PENALTIES_ENABLED ? disablePenalties1 : deathPenalties1OrigBytes, sizeof(disablePenalties1), "Patch death penalties 1");
-  WriteProtectedMemory(deathPenalties2Addr, DISABLE_DEATH_PENALTIES_ENABLED ? disablePenalties2 : deathPenalties2OrigBytes, sizeof(disablePenalties2), "Patch death penalties 2");
+  // Skip both deductions and the HUD loss event; resume at normal death bookkeeping.
+  constexpr uint8_t original[] = {0x48, 0x8B, 0xCF, 0xE8, 0xE4, 0xA3, 0x49, 0xFF};
+  constexpr uint8_t resume[] = {0x48, 0x8B, 0x0D, 0x26, 0x28, 0xB8, 0x02};
+  constexpr auto displacement = static_cast<int32_t>(death_penalty_end_offset - death_penalty_begin_offset - 5);
+  const auto skip = RelJmpBytes(sizeof(original), displacement);
+  const uintptr_t address = GetAbsoluteAddress(death_penalty_begin_offset);
+  if (memcmp(reinterpret_cast<const void *>(GetAbsoluteAddress(death_penalty_end_offset)), resume, sizeof(resume)) != 0 ||
+      (memcmp(reinterpret_cast<const void *>(address), original, sizeof(original)) != 0 &&
+       memcmp(reinterpret_cast<const void *>(address), skip.data(), skip.size()) != 0))
+  {
+    LogMessage(LogLevel::Error, false, "Death penalties: unexpected game code");
+    return;
+  }
+  WriteProtectedMemory(address, DISABLE_DEATH_PENALTIES_ENABLED ? skip.data() : original, sizeof(original), "Patch death penalties");
 }
 
 // Autorotate
