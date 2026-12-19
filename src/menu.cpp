@@ -266,7 +266,7 @@ int NearestIndex(const std::vector<int> &values, int v)
 // 60 means locked (FPS Unlock off), 0 unlimited.
 void AddFpsLimit()
 {
-  std::vector<int> values = {60, 90, 120, 144, 165, 180, 200, 240, 300, 0};
+  std::vector<int> values = {30, 40, 45, 60, 90, 120, 144, 165, 180, 200, 240, 300, 0};
   std::vector<Text> labels;
   for (int v : values)
     labels.push_back(v ? Same(std::to_wstring(v) + L" FPS") : str::Unlimited);
