@@ -209,6 +209,17 @@ void InstallWindowHooks()
     LogMessage(LogLevel::Error, false, "Window hooks failed");
 }
 
+// The resolution selected in the game's settings; the window it opens at startup can be smaller (e.g. 2560x1440 for a selected 3440x1440).
+static bool SelectedResolution(LONG *width, LONG *height)
+{
+  uintptr_t curResValue = DereferenceStaticX64Pointer(GetAbsoluteAddress(resolution_pointer_offset + 3), 6);
+  if (!IsValidReadPtr(curResValue, 2 * sizeof(int32_t)))
+    return false;
+  *width = *(int32_t *)curResValue;
+  *height = *(int32_t *)(curResValue + 4);
+  return *width > 0 && *height > 0;
+}
+
 // Called every frame while borderless windowed: only touches the window when it differs.
 void ApplyBorderlessPatch()
 {
@@ -249,6 +260,14 @@ void ApplyBorderlessPatch()
       fnGetClientRect(GAME_WINDOW, &client);
       virtualWidth = client.right;
       virtualHeight = client.bottom;
+      // Startup: the picture must be the selected resolution, not the smaller window the game opened. Covering the
+      // screen then sends the game a resize to the selected size (GetClientRect above reports it), which resizes its buffers.
+      LONG width, height;
+      if (!INITIALIZED && SelectedResolution(&width, &height))
+      {
+        virtualWidth = width;
+        virtualHeight = height;
+      }
     }
     if (restyle)
       SetWindowLongPtr(GAME_WINDOW, GWL_STYLE, style);
@@ -257,14 +276,12 @@ void ApplyBorderlessPatch()
   else if (INITIALIZED)
   {
     virtualWidth = virtualHeight = 0;
-    uintptr_t curResAddr = GetAbsoluteAddress(resolution_pointer_offset + 3);
-    uintptr_t curResValue = DereferenceStaticX64Pointer(curResAddr, 6);
-
-    int width = *(int32_t *)curResValue;
-    int height = *(int32_t *)(curResValue + 4);
+    LONG width, height;
+    if (!SelectedResolution(&width, &height))
+      return;
 
     SetWindowLongPtr(GAME_WINDOW, GWL_STYLE, WS_VISIBLE | WS_CAPTION | WS_BORDER | WS_CLIPSIBLINGS | WS_DLGFRAME | WS_SYSMENU | WS_GROUP | WS_MINIMIZEBOX);
-    RECT wr = {0, 0, (LONG)width, (LONG)height};
+    RECT wr = {0, 0, width, height};
     DWORD style = GetWindowLong(GAME_WINDOW, GWL_STYLE);
     DWORD exStyle = GetWindowLong(GAME_WINDOW, GWL_EXSTYLE);
     AdjustWindowRectEx(&wr, style, false, exStyle);
