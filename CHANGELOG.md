@@ -2,6 +2,10 @@
 
 Each release needs a `## <version>` section here matching `VERSION`. The release workflow publishes that section as the GitHub release notes and fails if it is missing.
 
+## 1.9.7
+
+- Fixed borderless windowed starting with the picture at a smaller resolution than the selected one (for example 2560x1440 instead of 3440x1440) until the resolution was toggled in the settings.
+
 ## 1.9.6
 
 - Fixed false Sen and experience loss notifications after death when Disable Death Penalties is enabled. Dragonrot still follows its own setting.
